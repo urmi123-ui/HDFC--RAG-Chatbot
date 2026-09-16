@@ -944,19 +944,30 @@
         const loadId = appendLoading();
         scrollToBottom();
 
+        const apiUrl = (window.location.protocol === 'file:' || (window.location.port !== '8000' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')))
+            ? 'http://127.0.0.1:8000/api/chat'
+            : '/api/chat';
+
         try {
-            const res = await fetch('/api/chat', {
+            const res = await fetch(apiUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ message: text })
             });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
+            if (!res.ok) {
+                let errMsg = `HTTP ${res.status}`;
+                try {
+                    const errData = await res.json();
+                    if (errData && errData.detail) errMsg = errData.detail;
+                } catch (_) {}
+                throw new Error(errMsg);
+            }
             const data = await res.json();
             removeLoading(loadId);
             appendBot(data.answer, data.citation_url, data.last_updated);
         } catch (err) {
             removeLoading(loadId);
-            appendBot('⚠️ Failed to reach the API. Please ensure the server is running and your GROQ_API_KEY is configured in .env.', '', '');
+            appendBot(`⚠️ Error: ${err.message || 'Failed to reach API'}. Please ensure FastAPI backend is running (uvicorn app.main:app) and your GROQ_API_KEY is configured.`, '', '');
         }
         scrollToBottom();
     }

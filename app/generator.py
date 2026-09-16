@@ -14,8 +14,15 @@ def load_env():
 
 load_env()
 
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
-MODEL_NAME = "llama-3.3-70b-versatile"
+# Preferred models in order of priority
+SUPPORTED_MODELS = [
+    os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+    "llama-3.3-70b-versatile",
+    "llama-3.1-70b-versatile",
+    "llama3-70b-8192"
+]
 
 # Prohibited advisory response templates
 REFUSAL_ADVISORY = (
@@ -31,13 +38,15 @@ REFUSAL_PERFORMANCE = (
 REFUSAL_PERFORMANCE_LINK = "https://www.hdfcfund.com/downloads/factsheets"
 
 def get_groq_client():
-    if not GROQ_API_KEY:
+    load_env()
+    api_key = os.environ.get("GROQ_API_KEY")
+    if not api_key:
         raise ValueError("GROQ_API_KEY is not set in the environment or .env file.")
-    return Groq(api_key=GROQ_API_KEY)
+    return Groq(api_key=api_key)
 
 def generate_answer(query: str, chunks: list) -> str:
     """
-    Calls the Groq API using Llama 3.3 70B to generate a factual, 3-sentence grounded answer.
+    Calls the Groq API using supported models to generate a factual, 3-sentence grounded answer.
     """
     client = get_groq_client()
     
@@ -63,14 +72,21 @@ def generate_answer(query: str, chunks: list) -> str:
     
     user_prompt = f"Context:\n{context_payload}\n\nQuery: {query}"
     
-    completion = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
-        ],
-        temperature=0.0, # Deterministic factual answers
-        max_tokens=250
-    )
-    
-    return completion.choices[0].message.content.strip()
+    last_err = None
+    for model_name in SUPPORTED_MODELS:
+        try:
+            completion = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt}
+                ],
+                temperature=0.0, # Deterministic factual answers
+                max_tokens=250
+            )
+            return completion.choices[0].message.content.strip()
+        except Exception as e:
+            last_err = e
+            continue
+            
+    raise RuntimeError(f"All Groq model attempts failed: {str(last_err)}")
