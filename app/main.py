@@ -142,3 +142,10 @@ ui_dir = os.path.join(os.path.dirname(__file__), "..", "ui")
 if not os.path.exists(ui_dir):
     os.makedirs(ui_dir)
 app.mount("/", StaticFiles(directory=ui_dir, html=True), name="ui")
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.environ.get("PORT", 10000))
+    print(f"Starting server on 0.0.0.0:{port}...")
+    uvicorn.run("app.main:app", host="0.0.0.0", port=port)
+

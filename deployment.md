@@ -72,7 +72,7 @@ Fill in the following fields on the configuration screen:
 | **Root Directory** | *(Leave empty - defaults to root)* |
 | **Runtime** | `Python 3` |
 | **Build Command** | `pip install -r requirements.txt && python ingestion/run.py` |
-| **Start Command** | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| **Start Command** | `uvicorn app.main:app --host 0.0.0.0 --port 10000` |
 | **Instance Type** | **Free** ($0 / month) |
 
 > [!IMPORTANT]
