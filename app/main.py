@@ -137,11 +137,14 @@ async def chat(payload: ChatRequest):
         last_updated=last_updated
     )
 
-# Mount the static files UI directory at root '/'
+@app.get("/api/health")
+async def health():
+    return {"status": "ok"}
+
+# Mount the static files UI directory at root '/' when present locally
 ui_dir = os.path.join(os.path.dirname(__file__), "..", "ui")
-if not os.path.exists(ui_dir):
-    os.makedirs(ui_dir)
-app.mount("/", StaticFiles(directory=ui_dir, html=True), name="ui")
+if os.path.isdir(ui_dir):
+    app.mount("/", StaticFiles(directory=ui_dir, html=True), name="ui")
 
 if __name__ == "__main__":
     import uvicorn

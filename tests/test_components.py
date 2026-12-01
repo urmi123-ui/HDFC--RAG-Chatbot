@@ -6,6 +6,7 @@ import os
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from app.classifier import classify_query
+from app.retriever import _retrieve_from_json, detect_section_intent, resolve_scheme
 from app.validator import count_sentences, has_advisory_language, validate_response
 
 class TestClassifier(unittest.TestCase):
@@ -53,6 +54,21 @@ class TestValidator(unittest.TestCase):
         is_valid, msg = validate_response("The exit load is 1%. You should invest in this fund.")
         self.assertFalse(is_valid)
         self.assertIn("advisory language", msg)
+
+
+class TestServerlessRetriever(unittest.TestCase):
+    def test_json_retriever_scheme_and_section(self):
+        query = "What is the expense ratio of HDFC Mid Cap Fund Direct Growth?"
+        scheme = resolve_scheme(query)
+        section = detect_section_intent(query)
+        self.assertIsNotNone(scheme)
+        self.assertEqual(scheme["slug"], "hdfc-mid-cap-fund-direct-growth")
+        self.assertEqual(section, "expense_ratio")
+
+        chunks = _retrieve_from_json(query, scheme, section, top_k=3)
+        self.assertGreater(len(chunks), 0)
+        self.assertEqual(chunks[0]["metadata"]["slug"], "hdfc-mid-cap-fund-direct-growth")
+        self.assertEqual(chunks[0]["metadata"]["section"], "expense_ratio")
 
 if __name__ == "__main__":
     unittest.main()

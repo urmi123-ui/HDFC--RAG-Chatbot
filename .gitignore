@@ -1,5 +1,8 @@
 .env
-data/
+data/raw/
+data/index/
+data/processed/*.json
+!data/processed/all_chunks.json
 __pycache__/
 */__pycache__/
 *.pyc
