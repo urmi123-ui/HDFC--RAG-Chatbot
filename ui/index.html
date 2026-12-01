@@ -771,11 +771,28 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(3, 7, 14, 0.7);
+            background: rgba(3, 7, 14, 0.72);
             backdrop-filter: blur(4px);
-            z-index: 35;
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 45;
         }
         .sidebar-backdrop.open { display: block; }
+
+        .sidebar-close-btn {
+            display: none;
+            margin-left: auto;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text-2);
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .sidebar-close-btn svg { width: 16px; height: 16px; }
 
         @media (max-width: 768px) {
             body {
@@ -790,35 +807,45 @@
                 border: none;
                 grid-template-columns: 1fr;
                 box-shadow: none;
+                animation: none;
+                transform: none;
             }
             .mobile-menu-btn { display: inline-flex; }
+            .sidebar-close-btn { display: inline-flex; }
             .sidebar {
                 position: fixed;
                 top: 0;
                 left: 0;
                 bottom: 0;
                 width: min(300px, 84vw);
-                z-index: 40;
+                background: #0c121e;
+                z-index: 50;
                 transform: translateX(-100%);
                 transition: transform 0.25s var(--ease-out-expo);
-                box-shadow: 20px 0 50px rgba(0, 0, 0, 0.65);
+                box-shadow: 20px 0 50px rgba(0, 0, 0, 0.75);
             }
             .sidebar.open { transform: translateX(0); }
 
             .topbar {
-                padding: 12px 14px;
-                gap: 8px;
+                padding: 10px 14px;
+                gap: 6px 10px;
+                flex-wrap: wrap;
             }
-            .topbar-left { min-width: 0; gap: 8px; }
-            .topbar-left h2 { font-size: 0.88rem; }
+            .topbar-left {
+                min-width: 0;
+                flex: 1 1 auto;
+                gap: 10px;
+            }
+            .topbar-left > svg { display: none; }
+            .topbar-left h2 { font-size: 0.9rem; line-height: 1.2; }
             .topbar-left p {
-                font-size: 0.64rem;
+                font-size: 0.65rem;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
             }
             .disclaimer-tag {
-                padding: 4px 8px;
+                padding: 4px 9px;
                 font-size: 0.62rem;
                 flex-shrink: 0;
             }
@@ -839,19 +866,25 @@
             }
 
             .bubble {
-                max-width: calc(100vw - 72px);
+                max-width: calc(100vw - 68px);
                 padding: 10px 13px;
                 font-size: 0.85rem;
             }
             .msg-footer { padding-left: 36px; gap: 8px; }
+            .citation-chip {
+                padding: 6px 12px;
+                font-size: 0.72rem;
+                touch-action: manipulation;
+            }
 
             .input-area {
                 padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
             }
             .input-row {
-                padding: 5px 5px 5px 12px;
+                padding: 5px 5px 5px 14px;
                 gap: 8px;
             }
+            .input-row > svg { display: none; }
             .input-row input {
                 font-size: 16px; /* Prevents iOS Safari auto-zoom */
                 min-width: 0;
@@ -864,11 +897,6 @@
                 font-size: 0.62rem;
                 margin-top: 7px;
             }
-        }
-
-        @media (max-width: 420px) {
-            .topbar-left > svg { display: none; }
-            .disclaimer-tag { font-size: 0.58rem; }
         }
     </style>
 </head>
@@ -885,9 +913,9 @@
     <div class="shooting-star ss3"></div>
 </div>
 
-<div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
-
 <div class="shell">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
     <!-- ─── SIDEBAR ─── -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-top">
@@ -902,6 +930,11 @@
                     <h1>HDFC MF Assistant</h1>
                     <p>Facts-Only FAQ Engine</p>
                 </div>
+                <button type="button" class="sidebar-close-btn" aria-label="Close schemes menu" onclick="toggleSidebar(false)">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
             </div>
             <div class="status-pill">
                 <div class="status-dot"></div>
@@ -1116,11 +1149,11 @@
 
         const isRefusal = citationUrl && (citationUrl.includes('amfiindia.com') || citationUrl.includes('hdfcfund.com'));
         const chipLabel = citationUrl
-            ? (isRefusal ? '↗ Compliance Resources' : '↗ Source Citation')
+            ? (isRefusal ? 'Compliance Resources' : 'Source Citation')
             : null;
 
         const chipHtml = citationUrl
-            ? `<a href="${escAttr(citationUrl)}" target="_blank" rel="noopener noreferrer" class="citation-chip">
+            ? `<a href="${escAttr(citationUrl)}" target="_blank" rel="noopener noreferrer" class="citation-chip" onclick="return openCitation(event, this.href)">
                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -1182,6 +1215,21 @@
     }
 
     function escAttr(s) { return escHtml(s); }
+
+    function openCitation(e, url) {
+        if (!url) return true;
+        // On mobile / in-app browsers (e.g. WhatsApp), target="_blank" can be blocked.
+        // Try opening a new tab; if blocked, navigate in the current view.
+        if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) {
+            e.preventDefault();
+            const win = window.open(url, '_blank', 'noopener,noreferrer');
+            if (!win || win.closed || typeof win.closed === 'undefined') {
+                window.location.href = url;
+            }
+            return false;
+        }
+        return true;
+    }
 
     function toggleSidebar(force) {
         const sidebar = document.getElementById('sidebar');
