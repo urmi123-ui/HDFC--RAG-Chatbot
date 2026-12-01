@@ -1,11 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
+    "app/main.py": {
+      "includeFiles": "{app/**,config/**,data/processed/all_chunks.json,ui/**}"
+    },
     "api/index.py": {
       "includeFiles": "{app/**,config/**,data/processed/all_chunks.json,ui/**}"
     }
-  },
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index.py" }
-  ]
+  }
 }
