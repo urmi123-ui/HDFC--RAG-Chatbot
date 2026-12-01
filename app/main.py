@@ -1,6 +1,7 @@
 import os
 import re
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -141,8 +142,17 @@ async def chat(payload: ChatRequest):
 async def health():
     return {"status": "ok"}
 
-# Mount the static files UI directory at root '/' when present locally
-ui_dir = os.path.join(os.path.dirname(__file__), "..", "ui")
+# Serve UI explicitly at '/' (works both locally and on Vercel serverless)
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ui_dir = os.path.join(BASE_DIR, "ui")
+
+@app.get("/")
+async def serve_ui():
+    index_path = os.path.join(ui_dir, "index.html")
+    if os.path.isfile(index_path):
+        return FileResponse(index_path)
+    raise HTTPException(status_code=404, detail="UI index.html not found")
+
 if os.path.isdir(ui_dir):
     app.mount("/", StaticFiles(directory=ui_dir, html=True), name="ui")
 
